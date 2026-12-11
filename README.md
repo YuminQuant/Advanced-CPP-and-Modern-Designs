@@ -1,67 +1,91 @@
-# Advanced C++ and Modern Designs
-Final Project of the QuantNet/Baruch Pre-MFE Advanced CPP course (Advanced C++ and Modern Designs)
+# Monte Carlo Option Pricing in C++
 
-# 🚀 Monte Carlo Option Pricing Simulation
+Price European, geometric Asian, and discretely monitored barrier options with a reproducible Monte Carlo engine. Final project for the QuantNet / Baruch Pre-MFE Advanced C++ course.
 
-Welcome to the **Monte Carlo Option Pricing Simulation** framework! This project is designed to provide a flexible and efficient tool for pricing financial derivatives using Monte Carlo simulations. Whether you're working on European options, Asian options, or Barrier options, this framework has you covered.
+## Pricing results
 
-## Build and run the examples
+| Contract | Discounted price | Monte Carlo standard error | Analytic reference |
+| --- | ---: | ---: | ---: |
+| European call | 10.47086 | 0.04663 | 10.45058 (Black–Scholes) |
+| Geometric Asian put | 3.47842 | 0.01715 | — |
 
-The project uses C++11 by default and also builds as C++14. It requires CMake 3.16 or later.
+*GBM + Euler, spot and strike 100, maturity 1 year, rate 5%, volatility 20%, 100,000 paths, 500 steps, seed 12345. Prices and standard errors are discounted at 5%. The standard error measures sampling uncertainty.*
+
+**Barrier example.** On the path `100 → 115 → 105`, an up-and-in call with strike 100 and barrier 115 pays 5 at maturity. The corresponding up-and-out call pays 0. Monitoring includes the starting point and every grid point, and touching the barrier counts as a hit.
+
+## Architecture
+
+### UML class diagram
+
+The original builder and mediator use the solver to connect interchangeable model, stepper, RNG, and payoff classes. [Course report, figures 1–8](MC%20Final%20Project.pdf#page=3)
+
+```mermaid
+classDiagram
+    direction LR
+    MCMediator ..> SimulationBuilder : builds from
+    MCMediator --> MCSolver : runs
+    MCSolver --> FDM : steps
+    MCSolver --> RNG : samples
+    MCSolver --> Payoff : evaluates
+    FDM --> SDE : uses
+    FDM <|-- EulerMethod
+    SDE <|-- GBM
+    RNG <|-- MersenneTwister
+    Payoff <|-- EuropeanCall
+    Payoff <|-- AsianOption
+    Payoff <|-- BarrierOption
+```
+
+| Component | Implementations |
+| --- | --- |
+| Model | GBM, CEV, CIR |
+| Time stepping | Euler, Milstein, drift-adjusted predictor–corrector, exact GBM transition |
+| Payoff | European call/put, geometric Asian call/put, up/down knock-in and knock-out |
+
+### Parallel simulation
+
+[`mc::simulate`](Final_Project_P4/MonteCarlo.hpp) uses the same path kernel with one or more workers.
+
+```mermaid
+flowchart TD
+    A["Configuration, payoff, and seed"] --> B["Split into fixed batches"]
+    B --> C["Simulate batches independently, each with its own stepper and RNG"]
+    C --> D["Merge batch statistics in order"]
+    D --> E["Mean payoff and standard error"]
+```
+
+## Performance
+
+**3.81× speedup with 4 workers** for both contracts in this benchmark.
+
+![Horizontal bar chart of median pricing time with 1, 2, and 4 workers. European call takes 2.058, 1.045, and 0.540 seconds. Geometric Asian put takes 2.329, 1.185, and 0.611 seconds.](docs/images/worker-scaling.svg)
+
+*xz336, C++11 Release build. Median of 3 runs per contract and worker count, using the pricing setup above. Speedup is relative to one worker.*
+
+| Design choice | Effect |
+| --- | --- |
+| Independent batches | Each batch owns its stepper and RNG, so workers can simulate paths independently. |
+| Payoff-specific path storage | European payoffs use the terminal price. Path-dependent payoffs reuse one buffer per batch. |
+| Concrete RNG callable | The time-step loop calls the Mersenne Twister callable directly. |
+| Fixed seeds and merge order | The estimate and standard error are identical across worker counts for the same build, seed, and batch size. |
+
+## Build and reproduce
+
+Use CMake 3.16+ and a C++11 or C++14 compiler.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 (cd build && ctest --output-on-failure)
+./build/mc_benchmark 4 100000 3
 ```
 
-[The executable examples in `tests/MonteCarloTests.cpp`](tests/MonteCarloTests.cpp) cover European,
-geometric Asian, and discretely monitored barrier payoffs. They also show how to combine
-GBM, CEV, and CIR with Euler, Milstein, and the drift-adjusted predictor-corrector scheme.
-Pass `-DBUILD_PRICING_DEMO=ON` at configure time to build the original interactive demo as
-`mc_demo`.
+- [Test cases](tests/MonteCarloTests.cpp) cover payoff rules, a Black–Scholes comparison, and reproducibility across worker counts.
+- [Benchmark](benchmarks/MonteCarloBenchmark.cpp) arguments set the maximum worker count, path count, and repeats.
+- Configure with `-DCMAKE_CXX_STANDARD=14` for C++14 or `-DBUILD_PRICING_DEMO=ON` to build `mc_demo`.
 
-## Simulation and reproducibility
+## Contact and attribution
 
-[The simulation API](Final_Project_P4/MonteCarlo.hpp) accepts a factory for the time-step
-callable and a payoff. Each batch creates its own time stepper and Mersenne Twister
-engine. The serial kernel evaluates the paths, and the executor distributes independent
-batches across workers. The factory and payoff must support concurrent use.
+[devinwym1022@outlook.com](mailto:devinwym1022@outlook.com)
 
-The RNG in the simulation API is invoked as a concrete callable inside the time-step
-loop. Terminal-only payoffs avoid a path buffer. Path-dependent payoffs reuse one
-buffer per batch. Asian averages and barrier monitoring include the starting price and
-all subsequent grid points. An equality counts as touching the barrier. Crossings
-between grid points are outside the discrete monitoring convention.
-
-With a fixed seed, batch size, and build, changing the worker count preserves the
-sample and reduction order. The result contains the mean payoff and its Monte Carlo
-standard error. For a single path the standard error is undefined and returned as NaN.
-For a constant rate, call `estimate.discounted(rate, maturity)` to discount both
-quantities. The standard error measures sampling uncertainty. Time discretization and
-discrete barrier monitoring can introduce additional error.
-
-For GBM, `GBM::exactStep` samples the lognormal transition between grid points.
-Milstein uses analytic diffusion corrections for the built-in GBM, CEV, and CIR
-models. Custom models have a numerical fallback. The explicit time steppers can
-produce invalid states for some parameters and time steps. The simulation reports
-such paths as errors.
-
-## Measure scaling
-
-```sh
-./build/mc_benchmark 8 100000 3
-```
-
-The arguments set the maximum worker count, the number of paths, and the number of runs
-per worker count. The benchmark uses 500 time steps, tests both a terminal-only and a
-path-dependent payoff, and reports median elapsed time, paths per second, and speedup
-relative to one worker. Match the maximum worker count to the CPUs available to the
-process and use the results to choose a worker count for the workload.
-
-## 📧 Contact
-
-For any inquiries or support, please reach out to us at [devinwym1022@outlook.com](mailto:devinwym1022@outlook.com).
-
-## ⚠️ Copyright
-Please do not plagiarize and claim this as your own work. Kindly adhere to the QuantNet/Baruch Pre-MFE Grading Policy. Respect for intellectual property and academic integrity is paramount. Thank you for your understanding and cooperation. 🙏
+Please do not plagiarize or claim this as your own work. Follow the QuantNet/Baruch Pre-MFE Grading Policy.

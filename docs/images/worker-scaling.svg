@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 325" role="img" aria-labelledby="title description">
+  <title id="title">Median time per valuation</title>
+  <desc id="description">European call and geometric Asian put both run about 3.81 times faster with four workers than with one.</desc>
+  <rect x="1" y="1" width="728" height="323" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g font-family="system-ui, sans-serif" fill="#0f172a">
+    <text x="24" y="33" font-size="19" font-weight="700">Median time per valuation (seconds)</text>
+    <rect x="24" y="49" width="13" height="13" rx="3" fill="#1d4ed8"/>
+    <text x="44" y="60" font-size="13">European call</text>
+    <rect x="168" y="49" width="13" height="13" rx="3" fill="#0f766e"/>
+    <text x="188" y="60" font-size="13">Geometric Asian put</text>
+
+    <path d="M126 79v197m108-197v197m108-197v197m108-197v197m108-197v197m108-197v197" stroke="#d8e2ee" fill="none"/>
+
+    <g font-size="14" font-weight="600">
+      <text x="24" y="110">1 worker</text>
+      <text x="24" y="177">2 workers</text>
+      <text x="24" y="244">4 workers</text>
+    </g>
+
+    <g fill="#1d4ed8">
+      <rect x="126" y="84" width="444.5" height="20" rx="4"/>
+      <rect x="126" y="151" width="225.8" height="20" rx="4"/>
+      <rect x="126" y="218" width="116.7" height="20" rx="4"/>
+    </g>
+    <g fill="#0f766e">
+      <rect x="126" y="109" width="503.2" height="20" rx="4"/>
+      <rect x="126" y="176" width="255.9" height="20" rx="4"/>
+      <rect x="126" y="243" width="132.1" height="20" rx="4"/>
+    </g>
+
+    <g font-size="13" font-weight="600">
+      <text x="580" y="99">2.058 s</text>
+      <text x="639" y="124">2.329 s</text>
+      <text x="361" y="166">1.045 s</text>
+      <text x="391" y="191">1.185 s</text>
+      <text x="252" y="233">0.540 s</text>
+      <text x="268" y="258">0.611 s</text>
+    </g>
+    <g fill="#475569" font-size="12" text-anchor="middle">
+      <text x="126" y="295">0</text>
+      <text x="234" y="295">0.5</text>
+      <text x="342" y="295">1.0</text>
+      <text x="450" y="295">1.5</text>
+      <text x="558" y="295">2.0</text>
+      <text x="666" y="295">2.5</text>
+    </g>
+  </g>
+</svg>
