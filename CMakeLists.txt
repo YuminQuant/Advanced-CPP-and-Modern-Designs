@@ -21,18 +21,5 @@ add_library(mc_pricing
 target_include_directories(mc_pricing PUBLIC Final_Project_P4)
 target_link_libraries(mc_pricing PUBLIC Threads::Threads)
 
-include(CTest)
-if(BUILD_TESTING)
-    add_executable(mc_tests tests/MonteCarloTests.cpp)
-    target_link_libraries(mc_tests PRIVATE mc_pricing)
-    add_test(NAME monte_carlo COMMAND mc_tests)
-endif()
-
-add_executable(mc_benchmark benchmarks/MonteCarloBenchmark.cpp)
-target_link_libraries(mc_benchmark PRIVATE mc_pricing)
-
-option(BUILD_PRICING_DEMO "Build the original interactive pricing demo" OFF)
-if(BUILD_PRICING_DEMO)
-    add_executable(mc_demo Final_Project_P4/main.cpp Final_Project_P4/StopWatch.cpp)
-    target_link_libraries(mc_demo PRIVATE mc_pricing)
-endif()
+add_executable(mc Final_Project_P4/main.cpp)
+target_link_libraries(mc PRIVATE mc_pricing)

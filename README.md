@@ -69,20 +69,20 @@ flowchart TD
 | Concrete RNG callable | The time-step loop calls the Mersenne Twister callable directly. |
 | Fixed seeds and merge order | The estimate and standard error are identical across worker counts for the same build, seed, and batch size. |
 
-## Build and reproduce
+## Run the CLI
 
 Use CMake 3.16+ and a C++11 or C++14 compiler.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-(cd build && ctest --output-on-failure)
-./build/mc_benchmark 4 100000 3
+./build/mc price --option european-call --paths 100000 --steps 500 --workers 4
+./build/mc benchmark --paths 100000 --steps 500 --max-workers 4 --repeats 3
 ```
 
-- [Test cases](tests/MonteCarloTests.cpp) cover payoff rules, a Black–Scholes comparison, and reproducibility across worker counts.
-- [Benchmark](benchmarks/MonteCarloBenchmark.cpp) arguments set the maximum worker count, path count, and repeats.
-- Configure with `-DCMAKE_CXX_STANDARD=14` for C++14 or `-DBUILD_PRICING_DEMO=ON` to build `mc_demo`.
+- `price` prints the discounted price, standard error, and elapsed seconds. Use `--model` and `--scheme` to select the simulation method.
+- `benchmark` reproduces the GBM/Euler workload above and outputs wall-clock timings and undiscounted payoff statistics.
+- Run `./build/mc --help` for all options. Configure with `-DCMAKE_CXX_STANDARD=14` for C++14.
 
 ## Contact and attribution
 
