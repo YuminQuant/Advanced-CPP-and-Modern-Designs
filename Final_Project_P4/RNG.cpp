@@ -17,7 +17,12 @@ MersenneTwister::MersenneTwister(unsigned int seed)
 {
 }
 
+MersenneTwister::MersenneTwister(std::seed_seq& seed)
+    : generator(seed), distribution(0.0, 1.0)
+{
+}
+
 double MersenneTwister::generate()
 {
-    return distribution(generator); // Generate and return a random number from the normal distribution
+    return (*this)();
 }

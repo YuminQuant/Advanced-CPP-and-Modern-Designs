@@ -41,33 +41,28 @@ BarrierOption::BarrierOption(double K, double B, bool isCall, bool isUp, bool is
 {
 }
 
+bool BarrierOption::barrierHit(double S) const
+{
+    return isUp ? S >= B : S <= B;
+}
+
+double BarrierOption::payoffIfActive(double S, bool hit) const
+{
+    if (hit != isIn)
+        return 0.0;
+    return isCall ? std::max(S - K, 0.0) : std::max(K - S, 0.0);
+}
+
 double BarrierOption::operator()(double S) const
 {
-    bool isBarrierHit = (isUp) ? (S >= B) : (S <= B); // Check if the barrier is hit
-
-    if (isIn)
-    {
-        // In barrier: payoff only if barrier is hit
-        if (!isBarrierHit)
-            return 0.0;
-    }
-    else
-    {
-        // Out barrier: payoff only if barrier is not hit
-        if (isBarrierHit)
-            return 0.0;
-    }
-
-    // Calculate payoff based on call/put
-    if (isCall)
-        return std::max(S - K, 0.0); // Payoff for Barrier Call: max(S - K, 0)
-    else
-        return std::max(K - S, 0.0); // Payoff for Barrier Put: max(K - S, 0)
+    return payoffIfActive(S, barrierHit(S));
 }
 
 double BarrierOption::operator()(const std::vector<double>& path) const
 {
-    return (*this)(path.back()); // Use the last price in the path for payoff calculation
+    const bool hit = std::any_of(path.begin(), path.end(),
+                                [this](double S) { return barrierHit(S); });
+    return payoffIfActive(path.back(), hit);
 }
 
 AsianOption::AsianOption(double K, bool isCall) : K(K), isCall(isCall) {}

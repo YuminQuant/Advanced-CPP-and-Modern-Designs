@@ -45,9 +45,8 @@ double MilsteinMethod::advance(double S, double t, double dt, double dW)
     }
     double drift = sde->drift(S, t); // Compute drift term
     double diffusion = sde->diffusion(S, t); // Compute diffusion term
-    double diffusionDerivative = (sde->diffusion(S + 1e-5, t) - sde->diffusion(S, t)) / 1e-5; // Approximate derivative of diffusion term
-
-    return S + drift * dt + diffusion * dW + 0.5 * diffusion * diffusionDerivative * (dW * dW - dt); // Milstein method formula
+    const double correction = sde->diffusionTimesDerivative(S, t, diffusion);
+    return S + drift * dt + diffusion * dW + 0.5 * correction * (dW * dW - dt);
 }
 
 DriftAdjustedPredictorCorrector::DriftAdjustedPredictorCorrector(std::shared_ptr<SDE> sde) : sde(sde)

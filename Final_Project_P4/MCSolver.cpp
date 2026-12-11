@@ -11,6 +11,7 @@
  */
 
 #include "MCSolver.hpp"
+#include "MonteCarlo.hpp"
 
 MCSolver::MCSolver(const std::tuple<std::shared_ptr<SDE>, std::shared_ptr<FDM>, std::shared_ptr<RNG>, std::shared_ptr<Payoff>, double, double, int, int>& config)
     : sde(std::get<0>(config)), // Initialize SDE
@@ -27,48 +28,14 @@ MCSolver::MCSolver(const std::tuple<std::shared_ptr<SDE>, std::shared_ptr<FDM>, 
     {
         throw std::invalid_argument("One or more components (SDE, FDM, RNG, Payoff) are null.");
     }
-    if (S0 <= 0 || T <= 0 || N <= 0 || M <= 0)
-    {
-        throw std::invalid_argument("Initial conditions (S0, T, N, M) must be positive.");
-    }
+    mc::detail::validate({S0, T, N, M});
 }
 
 double MCSolver::solve()
 {
-    double dt = T / N; // Time step size
-    if (dt <= 0)
-    {
-        throw std::runtime_error("Time step (dt) must be positive.");
-    }
-
-    double sum = 0.0; // Accumulator for payoff values
-    for (int i = 0; i < M; ++i) // Loop over Monte Carlo simulations
-    {
-        double S = S0; // Initialize asset price
-        std::vector<double> path(N + 1); // Store the price path for path-dependent options
-        path[0] = S0; // Set initial price
-
-        for (int j = 0; j < N; ++j) // Loop over time steps
-        {
-            double dW = std::sqrt(dt) * rng->generate(); // Generate Wiener process increment
-            S = fdm->advance(S, j * dt, dt, dW); // Advance the solution using FDM
-            if (S < 0)
-            {
-                throw std::runtime_error("Negative asset price encountered during simulation.");
-            }
-            path[j + 1] = S; // Store the price at the current time step
-        }
-
-        // Calculate payoff based on the option type
-        if (auto asianPayoff = std::dynamic_pointer_cast<AsianOption>(payoff))
-        {
-            sum += (*payoff)(path); // Use the entire price path for Asian options
-        }
-        else
-        {
-            sum += (*payoff)(S); // Use the final price for standard options
-        }
-    }
-
-    return sum / M; // Return the average payoff (option price)
+    auto step = [this](double price, double time, double dt, double dW) {
+        return fdm->advance(price, time, dt, dW);
+    };
+    auto nextNormal = [this] { return rng->generate(); };
+    return mc::detail::samplePayoffs({S0, T, N, M}, M, step, nextNormal, *payoff).estimate().value;
 }

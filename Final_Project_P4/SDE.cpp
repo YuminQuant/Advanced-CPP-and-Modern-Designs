@@ -12,7 +12,27 @@
 
 #include "SDE.hpp"
 
+#include <algorithm>
+#include <limits>
+
+double SDE::diffusionTimesDerivative(double S, double t, double diffusionValue)
+{
+    const double step = std::sqrt(std::numeric_limits<double>::epsilon()) *
+                        std::max(1.0, std::abs(S));
+    return diffusionValue * (diffusion(S + step, t) - diffusionValue) / step;
+}
+
 GBM::GBM(double mu, double sigma) : mu(mu), sigma(sigma) {}
+
+double GBM::exactStep(double S, double dt, double dW) const
+{
+    return S * std::exp((mu - 0.5 * sigma * sigma) * dt + sigma * dW);
+}
+
+double GBM::diffusionTimesDerivative(double, double, double diffusionValue)
+{
+    return sigma * diffusionValue;
+}
 
 double GBM::drift(double S, double t)
 {
@@ -26,6 +46,13 @@ double GBM::diffusion(double S, double t)
 
 CEV::CEV(double mu, double sigma, double gamma) : mu(mu), sigma(sigma), gamma(gamma) {}
 
+double CEV::diffusionTimesDerivative(double S, double, double)
+{
+    if (gamma == 0 || sigma == 0)
+        return 0;
+    return gamma * sigma * sigma * std::pow(S, 2 * gamma - 1);
+}
+
 double CEV::drift(double S, double t)
 {
     return mu * S; // Drift term for Constant Elasticity of Variance model: mu * S
@@ -37,6 +64,11 @@ double CEV::diffusion(double S, double t)
 }
 
 CIR::CIR(double kappa, double theta, double sigma) : kappa(kappa), theta(theta), sigma(sigma) {}
+
+double CIR::diffusionTimesDerivative(double, double, double)
+{
+    return 0.5 * sigma * sigma;
+}
 
 double CIR::drift(double S, double t)
 {

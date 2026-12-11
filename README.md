@@ -5,51 +5,59 @@ Final Project of the QuantNet/Baruch Pre-MFE Advanced CPP course (Advanced C++ a
 
 Welcome to the **Monte Carlo Option Pricing Simulation** framework! This project is designed to provide a flexible and efficient tool for pricing financial derivatives using Monte Carlo simulations. Whether you're working on European options, Asian options, or Barrier options, this framework has you covered.
 
-## 🌟 Features
+## Build and run the examples
 
-- **📈 Stochastic Differential Equations (SDEs)**: Supports Geometric Brownian Motion (GBM), Constant Elasticity of Variance (CEV), and Cox-Ingersoll-Ross (CIR) models.
-- **🧮 Finite Difference Methods (FDM)**: Implements Euler, Milstein, and Drift-Adjusted Predictor-Corrector methods for solving SDEs.
-- **🎲 Random Number Generation (RNG)**: Uses the Mersenne Twister algorithm for high-quality random number generation.
-- **💰 Payoff Calculations**: Supports European, Asian, and Barrier options with customizable strike prices and barrier levels.
-- **🛠️ Interactive Configuration**: Provides an interactive interface for setting up simulations.
-- **⏱️ High-Precision Timing**: Includes a `StopWatch` class for measuring execution time.
+The project uses C++11 by default and also builds as C++14. It requires CMake 3.16 or later.
 
-## 🏗️ Project Structure
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+(cd build && ctest --output-on-failure)
+```
 
-The project is organized into the following files:
+[The executable examples in `tests/MonteCarloTests.cpp`](tests/MonteCarloTests.cpp) cover European,
+geometric Asian, and discretely monitored barrier payoffs. They also show how to combine
+GBM, CEV, and CIR with Euler, Milstein, and the drift-adjusted predictor-corrector scheme.
+Pass `-DBUILD_PRICING_DEMO=ON` at configure time to build the original interactive demo as
+`mc_demo`.
 
-- **StopWatch.cpp/hpp**: High-precision timer for measuring elapsed time.
-- **FDM.cpp/hpp**: Finite Difference Method (FDM) class hierarchy for solving SDEs.
-- **MCMediator.cpp/hpp**: Mediator between the simulation builder and the Monte Carlo solver.
-- **MCSolver.cpp/hpp**: Monte Carlo solver for simulating asset price paths and computing option prices.
-- **Payoff.cpp/hpp**: Payoff calculations for various option types.
-- **RNG.cpp/hpp**: Random number generator using the Mersenne Twister algorithm.
-- **SDE.cpp/hpp**: Stochastic Differential Equation (SDE) class hierarchy for modeling asset prices.
-- **SimulationBuilder.cpp/hpp**: Builder pattern for configuring and setting up Monte Carlo simulations.
-- **main.cpp**: Entry point of the program, containing test functions.
+## Simulation and reproducibility
 
-## 🚀 Getting Started
+[The simulation API](Final_Project_P4/MonteCarlo.hpp) accepts a factory for the time-step
+callable and a payoff. Each batch creates its own time stepper and Mersenne Twister
+engine. The serial kernel evaluates the paths, and the executor distributes independent
+batches across workers. The factory and payoff must support concurrent use.
 
-### Prerequisites
+The RNG in the simulation API is invoked as a concrete callable inside the time-step
+loop. Terminal-only payoffs avoid a path buffer. Path-dependent payoffs reuse one
+buffer per batch. Asian averages and barrier monitoring include the starting price and
+all subsequent grid points. An equality counts as touching the barrier. Crossings
+between grid points are outside the discrete monitoring convention.
 
-- A C++ compiler with support for C++11/14 (e.g., GCC, Clang, or MSVC).
+With a fixed seed, batch size, and build, changing the worker count preserves the
+sample and reduction order. The result contains the mean payoff and its Monte Carlo
+standard error. For a single path the standard error is undefined and returned as NaN.
+For a constant rate, call `estimate.discounted(rate, maturity)` to discount both
+quantities. The standard error measures sampling uncertainty. Time discretization and
+discrete barrier monitoring can introduce additional error.
 
-## 🚧 Areas for Improvement
+For GBM, `GBM::exactStep` samples the lognormal transition between grid points.
+Milstein uses analytic diffusion corrections for the built-in GBM, CEV, and CIR
+models. Custom models have a numerical fallback. The explicit time steppers can
+produce invalid states for some parameters and time steps. The simulation reports
+such paths as errors.
 
-We are continuously working to enhance the framework. Here are some of the improvements we are considering:
+## Measure scaling
 
-1. **Performance Optimization**:  
-   We are exploring the possibility of moving away from Object-Oriented Programming (OOP) for certain components (e.g., Random Number Generators - RNG) and adopting universal function wrappers. This change could significantly improve performance, as OOP (especially with virtual functions) can be slower in some cases.
+```sh
+./build/mc_benchmark 8 100000 3
+```
 
-2. **Concurrency for Monte Carlo Simulations**:  
-   Monte Carlo simulations are an excellent candidate for concurrency. We are investigating:  
-   - **1)** How to better separate asynchronous functionality from the core design. The design should function independently and then seamlessly integrate into a generic concurrent wrapper.  
-   - **2)** How to maximize efficiency using multi-threading (optimizing the number of threads), but only after resolving the first point.  
-
-3. **Code Presentation**:  
-   It would be more beneficial to present the code in the context of test cases rather than a user-friendly pricing interface. This approach would make it easier for developers to understand and extend the framework.
-
-Stay tuned for updates as we work on these improvements! 🛠️
+The arguments set the maximum worker count, the number of paths, and the number of runs
+per worker count. The benchmark uses 500 time steps, tests both a terminal-only and a
+path-dependent payoff, and reports median elapsed time, paths per second, and speedup
+relative to one worker. Match the maximum worker count to the CPUs available to the
+process and use the results to choose a worker count for the workload.
 
 ## 📧 Contact
 

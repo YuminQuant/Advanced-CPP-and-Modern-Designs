@@ -33,7 +33,10 @@ private:
 
 public:
     MersenneTwister(unsigned int seed = std::random_device{}()); // Constructor with optional seed
-    double generate() override; // Generate a random number from the normal distribution
+    explicit MersenneTwister(std::seed_seq& seed);
+
+    double operator()() { return distribution(generator); }
+    double generate() override; // Compatibility with the virtual RNG interface
 };
 
 #endif // RNG_HPP

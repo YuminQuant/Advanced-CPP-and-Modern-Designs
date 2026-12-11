@@ -21,6 +21,8 @@ class SDE
 public:
     virtual ~SDE() = default;
     virtual double drift(double S, double t) = 0; // Drift term of the SDE
+    // Milstein correction. Custom models can override the numerical derivative.
+    virtual double diffusionTimesDerivative(double S, double t, double diffusionValue);
     virtual double diffusion(double S, double t) = 0; // Diffusion term of the SDE
 };
 
@@ -32,7 +34,9 @@ private:
 
 public:
     GBM(double mu, double sigma); // Constructor for Geometric Brownian Motion
+    double exactStep(double S, double dt, double dW) const;
     double drift(double S, double t) override; // Compute the drift term
+    double diffusionTimesDerivative(double S, double t, double diffusionValue) override;
     double diffusion(double S, double t) override; // Compute the diffusion term
 };
 
@@ -46,6 +50,7 @@ private:
 public:
     CEV(double mu, double sigma, double gamma); // Constructor for Constant Elasticity of Variance model
     double drift(double S, double t) override; // Compute the drift term
+    double diffusionTimesDerivative(double S, double t, double diffusionValue) override;
     double diffusion(double S, double t) override; // Compute the diffusion term
 };
 
@@ -59,6 +64,7 @@ private:
 public:
     CIR(double kappa, double theta, double sigma); // Constructor for Cox-Ingersoll-Ross model
     double drift(double S, double t) override; // Compute the drift term
+    double diffusionTimesDerivative(double S, double t, double diffusionValue) override;
     double diffusion(double S, double t) override; // Compute the diffusion term
 };
 

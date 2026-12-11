@@ -25,6 +25,7 @@ class Payoff
 public:
     virtual ~Payoff() = default;
     virtual double operator()(double S) const = 0; // Payoff function for standard options (single price)
+    virtual bool requiresPath() const { return false; }
     virtual double operator()(const std::vector<double>& path) const = 0; // Payoff function for path-dependent options (price path)
 };
 
@@ -59,8 +60,12 @@ private:
     bool isUp; // True for up barrier, false for down barrier
     bool isIn; // True for in barrier, false for out barrier
 
+    bool barrierHit(double S) const;
+    double payoffIfActive(double S, bool hit) const;
+
 public:
     BarrierOption(double K, double B, bool isCall, bool isUp, bool isIn); // Constructor for Barrier option
+    bool requiresPath() const override { return true; }
     double operator()(double S) const override; // Payoff for a single price
     double operator()(const std::vector<double>& path) const override; // Payoff for a price path
 };
@@ -73,6 +78,7 @@ private:
 
 public:
     AsianOption(double K, bool isCall); // Constructor for Asian option
+    bool requiresPath() const override { return true; }
     double operator()(double S) const override; // Payoff for a single price (not applicable for Asian options)
     double operator()(const std::vector<double>& path) const override; // Payoff for a price path
 };
