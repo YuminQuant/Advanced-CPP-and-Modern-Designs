@@ -2,6 +2,12 @@
 
 Price European, geometric Asian, and discretely monitored barrier options with a reproducible Monte Carlo engine. Final project for the QuantNet / Baruch Pre-MFE Advanced C++ course.
 
+## Reproducible experiments
+
+[Read the study](study/README.md) · [Download the experiment pack](docs/study.zip?raw=true) · [Explore the interactive case study](https://yuminquant.github.io/projects/monte-carlo.html)
+
+The [study directory](study/) contains the experiment drivers, raw CSVs and plotting code for sampling error, time discretization, barrier monitoring, variance reduction and parallel performance. The published measurements use [engine revision 5d012b7](https://github.com/YuminQuant/Advanced-CPP-and-Modern-Designs/tree/5d012b7a21cc266cb0b4c63c71aeadc4953e22ed). To reproduce them without overwriting the archived data, extract the ZIP into a fresh directory and follow its README.
+
 ## Pricing results
 
 | Contract | Discounted price | Monte Carlo standard error | Analytic reference |
